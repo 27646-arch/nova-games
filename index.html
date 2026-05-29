@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova Corps Chess</title>
+    
+    <!-- Chessboard.js CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --cream: #FFF8E7;
+            --parchment: #F5E6CC;
+            --gold: #DAA520;
+            --bright-gold: #FFD700;
+            --dark-brown: #3E2723;
+            --light-square: #FFEFD5;
+            --dark-square: #DAA520;
+            --shadow: 0 4px 15px rgba(218, 165, 32, 0.2);
+            --gold-glow: 0 0 20px rgba(255, 215, 0, 0.3);
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--cream) 0%, var(--parchment) 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            color: var(--dark-brown);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Particle animation background */
+        .particle-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--bright-gold);
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); opacity: 0.1; }
+            50% { opacity: 0.4; }
+            100% { transform: translateY(-100vh) translateX(100px); opacity: 0.1; }
+        }
+
+        main {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header & Logo */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem 2rem;
+            box-shadow: var(--shadow);
+            border-bottom: 2px solid var(--gold);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--gold), var(--bright-gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 4px rgba(218, 165, 32, 0.1);
+            animation: glow 3s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { filter: drop-shadow(0 0 3px var(--bright-gold)); }
+            50% { filter: drop-shadow(0 0 10px var(--bright-gold)); }
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-badge {
+            background: linear-gradient(135deg, var(--gold), var(--bright-gold));
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .logout-btn {
+            background: var(--dark-brown);
+            color: var(--cream);
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: var(--gold);
+            color: var(--dark-brown);
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        /* Auth Screen */
+        .auth-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--cream) 0%, var(--parchment) 100%);
+        }
+
+        .auth-card {
+            background: white;
+            padding: 3rem;
+            border-radius: 15px;
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 400px;
+            border: 2px solid var(--gold);
+        }
+
+        .auth-card h1 {
+            text-align: center;
+            margin-bottom: 0.5rem;
+            color: var(--dark-brown);
+            font-size: 2rem;
+        }
+
+        .auth-card .subtitle {
+            text-align: center;
+            color: var(--gold);
+            margin-bottom: 1.5rem;
+            font-style: italic;
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--parchment);
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            color: var(--dark-brown);
+            font-weight: bold;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            position: relative;
+            bottom: -2px;
+        }
+
+        .auth-tab.active {
+            color: var(--gold);
+            border-bottom-color: var(--gold);
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--dark-brown);
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid var(--parchment);
+            border-radius: 8px;
+            background: var(--cream);
+            color: var(--dark-brown);
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 10px rgba(218, 165, 32, 0.3);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 0.9rem;
+            background: linear-gradient(135deg, var(--gold), var(--bright-gold));
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(218, 165, 32, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .forgot-password-link {
+            text-align: center;
+            margin-top: 1rem;
+        }
+
+        .forgot-password-link a {
+            color: var(--gold);
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .forgot-password-link a:hover {
+            text-decoration: underline;
+        }
+
+        /* Lobby */
+        .lobby-screen {
+            display: none;
+        }
+
+        .lobby-screen.active {
+            display: block;
+        }
+
+        .lobby-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--parchment);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(218, 165, 32, 0.3);
+        }
+
+        .card h2 {
+            color: var(--gold);
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+            border-bottom: 2px solid var(--parchment);
+            padding-bottom: 0.5rem;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid var(--parchment);
+        }
+
+        .leaderboard-item:last-child {
+            border-bottom: none;
+        }
+
+        .rank {
+            font-weight: bold;
+            color: var(--gold);
+            margin-right: 1rem;
+            min-width: 25px;
+        }
+
+        .username {
+            flex: 1;
+            font-weight: 600;
+        }
+
+        .elo {
+            background: linear-gradient(135deg, var(--gold), var(--bright-gold));
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .active-game {
+            padding: 1rem;
+            background: var(--cream);
+            border-radius: 8px;
+            margin-bottom: 0.8rem;
+            border-left: 4px solid var(--gold);
+        }
+
+        .active-game .players {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .active-game .watch-btn {
+            background: var(--gold);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .active-game .watch-btn:hover {
+            background: var(--bright-gold);
+        }
+
+        .lobby-chat {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+        }
+
+        .chat-message {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--parchment);
+            font-size: 0.9rem;
+        }
+
+        .chat-message:last-child {
+            border-bottom: none;
+        }
+
+        .chat-username {
+            font-weight: bold;
+            color: var(--gold);
+        }
+
+        .lobby-chat-input {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .lobby-chat-input input {
+            flex: 1;
+            padding: 0.6rem;
+            border: 2px solid var(--parchment);
+            border-radius: 6px;
+            background: var(--cream);
+        }
+
+        .lobby-chat-input button {
+            background: var(--gold);
+            color: white;
+            border: none;
+            padding: 0.6rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Game Creation */
+        .game-creation-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-creation-modal.active {
+            display: flex;
+        }
+
+        .game-creation-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            max-width: 500px;
+            width: 90%;
+            border: 2px solid var(--gold);
+        }
+
+        .game-creation-card h2 {
+            color: var(--gold);
+            margin-bottom: 1.5rem;
+        }
+
+        .opponent-toggle {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .opponent-toggle label {
+            flex: 1;
+            padding: 1rem;
+            border: 2px solid var(--parchment);
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .opponent-toggle input[type="radio"] {
+            display: none;
+        }
+
+        .opponent-toggle input[type="radio"]:checked + label {
+            background: var(--gold);
+            color: white;
+            border-color: var(--gold);
+        }
+
+        .player-selection {
+            display: none;
+        }
+
+        .player-selection.active {
+            display: block;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal-buttons .btn-cancel {
+            background: var(--parchment);
+            color: var(--dark-brown);
+        }
+
+        .modal-buttons .btn-cancel:hover {
+            background: var(--cream);
+        }
+
+        .modal-buttons .btn-create {
+            background: linear-gradient(135deg, var(--gold), var(--bright-gold));
+            color: white;
+        }
+
+        /* Game Screen */
+        .game-screen {
+            display: none;
+        }
+
+        .game-screen.active {
+            display: block;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .game-title {
+            color: var(--dark-brown);
+            font-size: 1.5rem;
+        }
+
+        .game-status {
+            color: var(--gold);
+            font-weight: bold;
+            padding: 0.5rem 1rem;
+            background: var(--cream);
+            border-radius: 20px;
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .game-controls button {
+            background: var(--gold);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .game-controls button:hover {
+            background: var(--bright-gold);
+        }
+
+        .game-content {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .game-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .board-container {
+            background: white;
+            padding: 1rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 2px solid var(--gold);
+        }
+
+        #board {
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .move-indicators {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .timer {
+            background: linear-gradient(135deg, var(--gold), var(--bright-gold));
+            color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .move-list {
+            background: white;
+            padding: 1rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--parchment);
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .move-list h3 {
+            color: var(--gold);
+            margin-bottom: 0.8rem;
+            font-size: 1rem;
+        }
+
+        .move {
+            padding: 0.4rem 0;
+            cursor: pointer;
+            border-radius: 4px;
+            padding: 0.4rem 0.6rem;
+            transition: all 0.2s ease;
+        }
+
+        .move:hover {
+            background: var(--cream);
+        }
+
+        .move.selected {
+            background: var(--gold);
+            color: white;
+        }
+
+        .captured-pieces {
+            background: white;
+            padding: 1rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--parchment);
+        }
+
+        .captured-pieces h3 {
+            color: var(--gold);
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .pieces-display {
+            display: flex;
+            gap: 0.3rem;
+            flex-wrap: wrap;
+        }
+
+        .piece {
+            font-size: 1.5rem;
+        }
+
+        .game-chat {
+            background: white;
+            padding: 1rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--parchment);
+            display: flex;
+            flex-direction: column;
+            min-height: 250px;
+        }
+
+        .game-chat h3 {
+            color: var(--gold);
+            margin-bottom: 0.8rem;
+            font-size: 1rem;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 0.8rem;
+            max-height: 150px;
+        }
+
+        .chat-msg {
+            padding: 0.4rem 0;
+            font-size: 0.9rem;
+            border-bottom: 1px solid var(--parchment);
+        }
+
+        .chat-msg:last-child {
+            border-bottom: none;
+        }
+
+        .chat-username {
+            font-weight: bold;
+            color: var(--gold);
+        }
+
+        .chat-input-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chat-input-group input {
+            flex: 1;
+            padding: 0.5rem;
+            border: 2px solid var(--parchment);
+            border-radius: 6px;
+            background: var(--cream);
+        }
+
+        .chat-input-group button {
+            background: var(--gold);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Profile */
+        .profile-screen {
+            display: none;
+        }
+
+        .profile-screen.active {
+            display: block;
+        }
+
+        .profile-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 2px solid var(--gold);
+            max-width: 500px;
+            margin: 2rem auto;
+        }
+
+        .profile-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .profile-username {
+            font-size: 2rem;
+            color: var(--dark-brown);
+            margin-bottom: 0.5rem;
+        }
+
+        .profile-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem;
+            border-bottom: 1px solid var(--parchment);
+        }
+
+        .profile-stat:last-child {
+            border-bottom: none;
+        }
+
+        .profile-stat-label {
+            color: var(--gold);
+            font-weight: bold;
+        }
+
+        .profile-stat-value {
+            color: var(--dark-brown);
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        /* Loading & Toasts */
+        .spinner {
+            border: 4px solid var(--parchment);
+            border-top: 4px solid var(--gold);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            border-left: 4px solid var(--gold);
+            z-index: 2000;
+            animation: slideIn 0.3s ease;
+            max-width: 400px;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast.error {
+            border-left-color: #d32f2f;
+        }
+
+        .toast.success {
+            border-left-color: #388e3c;
+        }
+
+        .toast.warning {
+            border-left-color: var(--gold);
+        }
+
+        /* Create Game Button */
+        .create-game-btn {
+            background: linear-gradient(135deg, var(--gold), var(--bright-gold));
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            margin-bottom: 1.5rem;
+        }
+
+        .create-game-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(218, 165, 32, 0.3);
+        }
+
+        /* Premove */
+        .premove-toggle {
+            background: var(--parchment);
+            padding: 0.8rem;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .premove-toggle input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .premove-toggle label {
+            cursor: pointer;
+            margin: 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .lobby-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .auth-card {
+                padding: 2rem;
+            }
+
+            .game-content {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                order: -1;
+            }
+
+            .toast {
+                right: 1rem;
+                left: 1rem;
+                bottom: 1rem;
+                max-width: none;
+            }
+
+            #board {
+                max-width: 100%;
+            }
+        }
+
+        /* Forgot Password */
+        .forgot-password-form {
+            display: none;
+        }
+
+        .forgot-password-form.active {
+            display: block;
+        }
+
+        .back-link {
+            text-align: center;
+            margin-top: 1rem;
+        }
+
+        .back-link button {
+            background: none;
+            border: none;
+            color: var(--gold);
+            cursor: pointer;
+            font-weight: 600;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <!-- Particle Background -->
+    <div class="particle-bg" id="particleBg"></div>
+
+    <main>
+        <!-- Header -->
+        <div class="header" id="header" style="display: none;">
+            <div class="logo">♟️ Nova Corps Chess</div>
+            <div class="user-info">
+                <div class="user-badge">
+                    <span id="userUsername">User</span> • <span id="userElo">1500</span> ELO
+                </div>
+                <div>
+                    <button class="logout-btn" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Auth Screen -->
+        <div class="auth-screen" id="authScreen">
+            <div class="auth-card">
+                <h1>♟️ Nova Corps</h1>
+                <p class="subtitle">Chess Arena</p>
+
+                <!-- Login/Register Tabs -->
+                <div class="auth-tabs">
+                    <button class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
+                    <button class="auth-tab" onclick="switchAuthTab('register')">Register</button>
+                </div>
+
+                <!-- Login Form -->
+                <form class="auth-form active" id="loginForm" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="loginUsername" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="loginPassword" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Login</button>
+                    <div class="forgot-password-link">
+                        <a onclick="switchAuthForm('forgotPassword')">Forgot Password?</a>
+                    </div>
+                </form>
+
+                <!-- Register Form -->
+                <form class="auth-form" id="registerForm" onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="regUsername" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="regEmail" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="regPassword" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Register</button>
+                </form>
+
+                <!-- Forgot Password Form -->
+                <form class="forgot-password-form" id="forgotPasswordForm" onsubmit="handleForgotPassword(event)">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="forgotEmail" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Send Reset Code</button>
+                    <div class="back-link">
+                        <button type="button" onclick="switchAuthForm('login')">← Back to Login</button>
+                    </div>
+                </form>
+
+                <!-- Reset Password Form -->
+                <form class="forgot-password-form" id="resetPasswordForm" onsubmit="handleResetPassword(event)">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="resetEmail" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Reset Code</label>
+                        <input type="text" id="resetCode" required>
+                    </div>
+                    <div class="form-group">
+                        <label>New Password</label>
+                        <input type="password" id="resetPassword" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Reset Password</button>
+                    <div class="back-link">
+                        <button type="button" onclick="switchAuthForm('login')">← Back to Login</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Lobby Screen -->
+        <div class="lobby-screen" id="lobbyScreen">
+            <div class="container">
+                <button class="create-game-btn" onclick="openGameCreation()">+ Create Game</button>
+
+                <div class="lobby-grid">
+                    <!-- Leaderboard -->
+                    <div class="card">
+                        <h2>🏆 Leaderboard</h2>
+                        <div id="leaderboard"></div>
+                    </div>
+
+                    <!-- Active Games -->
+                    <div class="card">
+                        <h2>⚡ Active Games</h2>
+                        <div id="activeGames">
+                            <p style="text-align: center; color: var(--gold);">Loading games...</p>
+                        </div>
+                    </div>
+
+                    <!-- Lobby Chat -->
+                    <div class="card">
+                        <h2>💬 Lobby Chat</h2>
+                        <div class="lobby-chat" id="lobbyChatMessages"></div>
+                        <div class="lobby-chat-input">
+                            <input type="text" id="lobbyChatInput" placeholder="Say something...">
+                            <button onclick="sendLobbyChat()">Send</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Creation Modal -->
+        <div class="game-creation-modal" id="gameCreationModal">
+            <div class="game-creation-card">
+                <h2>Create a Game</h2>
+
+                <div class="form-group">
+                    <label>Time Control</label>
+                    <select id="timeControl" style="width: 100%; padding: 0.8rem; border: 2px solid var(--parchment); border-radius: 8px; background: var(--cream);">
+                        <option>3+0</option>
+                        <option selected>5+3</option>
+                        <option>10+0</option>
+                        <option>30+0</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Variant</label>
+                    <select id="variant" style="width: 100%; padding: 0.8rem; border: 2px solid var(--parchment); border-radius: 8px; background: var(--cream);">
+                        <option selected>standard</option>
+                        <option>chess960</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Opponent</label>
+                    <div class="opponent-toggle">
+                        <input type="radio" id="opponentAI" name="opponent" value="ai" checked onchange="toggleOpponentType()">
+                        <label for="opponentAI" style="margin: 0;">Play AI</label>
+
+                        <input type="radio" id="opponentPlayer" name="opponent" value="player" onchange="toggleOpponentType()">
+                        <label for="opponentPlayer" style="margin: 0;">Play Player</label>
+                    </div>
+                </div>
+
+                <div class="player-selection" id="playerSelection">
+                    <div class="form-group">
+                        <label>Player Username or ID</label>
+                        <input type="text" id="opponentId" placeholder="Enter username or ID">
+                    </div>
+                </div>
+
+                <div class="modal-buttons">
+                    <button class="btn-cancel" onclick="closeGameCreation()">Cancel</button>
+                    <button class="btn-create btn-primary" onclick="createGame()">Create Game</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div class="game-screen" id="gameScreen">
+            <div class="container">
+                <div class="game-header">
+                    <div>
+                        <div class="game-title" id="gameTitle">Game vs Opponent</div>
+                        <div class="game-status" id="gameStatus">Waiting for opponent...</div>
+                    </div>
+                    <div class="game-controls">
+                        <button onclick="togglePremove()">Premove: <span id="premoveStatus">OFF</span></button>
+                        <button onclick="goBackToLobby()">← Back</button>
+                    </div>
+                </div>
+
+                <div class="game-content">
+                    <div>
+                        <div class="board-container">
+                            <div id="board" style="width: 100%;"></div>
+                            <div class="move-indicators">
+                                <div class="timer" id="whiteTimer">10:00</div>
+                                <div class="timer" id="blackTimer">10:00</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sidebar">
+                        <div class="move-list">
+                            <h3>Moves</h3>
+                            <div id="moveList"></div>
+                        </div>
+
+                        <div class="captured-pieces">
+                            <h3>White Captured</h3>
+                            <div class="pieces-display" id="capturedWhite"></div>
+                            <h3 style="margin-top: 1rem;">Black Captured</h3>
+                            <div class="pieces-display" id="capturedBlack"></div>
+                        </div>
+
+                        <div class="premove-toggle">
+                            <input type="checkbox" id="premoveCheckbox" onchange="togglePremove()">
+                            <label for="premoveCheckbox">Enable Premove</label>
+                        </div>
+
+                        <div class="game-chat">
+                            <h3>Game Chat</h3>
+                            <div class="chat-messages" id="gameChatlogs"></div>
+                            <div class="chat-input-group">
+                                <input type="text" id="gameChatInput" placeholder="Message...">
+                                <button onclick="sendGameChat()">Send</button>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button class="btn-primary" style="flex: 1;" onclick="resignGame()">Resign</button>
+                            <button class="btn-primary" style="flex: 1;" onclick="offerRematch()">Rematch</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Screen -->
+        <div class="profile-screen" id="profileScreen">
+            <div class="profile-card">
+                <div class="profile-header">
+                    <div class="profile-username" id="profileUsername">Username</div>
+                </div>
+                <div class="profile-stat">
+                    <span class="profile-stat-label">ELO Rating</span>
+                    <span class="profile-stat-value" id="profileElo">1500</span>
+                </div>
+                <div class="profile-stat">
+                    <span class="profile-stat-label">Games Played</span>
+                    <span class="profile-stat-value" id="profileGames">0</span>
+                </div>
+                <div class="profile-stat">
+                    <span class="profile-stat-label">Win Rate</span>
+                    <span class="profile-stat-value" id="profileWinRate">50%</span>
+                </div>
+                <div style="margin-top: 1.5rem; text-align: center;">
+                    <button class="btn-primary" onclick="goBackToLobby()">← Back to Lobby</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.2/chess.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+    <script>
+        // ============================================
+        // CONFIGURATION - CHANGE API_BASE HERE
+        // ============================================
+        const API_BASE = 'https://adolfo-blondish-sublaryngeally.ngrok-free.app';
+        // ============================================
+
+        // Global State
+        let currentUser = null;
+        let socket = null;
+        let board = null;
+        let chess = null;
+        let currentGame = null;
+        let selectedMove = null;
+        let premoveEnabled = false;
+        let premoveFrom = null;
+        let premoveTo = null;
+        let gameTimers = { white: null, black: null };
+        let gameTimeLeft = { white: 0, black: 0 };
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            createParticles();
+            checkAuthToken();
+        });
+
+        function createParticles() {
+            const bg = document.getElementById('particleBg');
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 20 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                bg.appendChild(particle);
+            }
+        }
+
+        // ============================================
+        // AUTH FUNCTIONS
+        // ============================================
+        function checkAuthToken() {
+            const token = localStorage.getItem('nova_token');
+            if (token) {
+                validateToken(token);
+            } else {
+                showAuthScreen();
+            }
+        }
+
+        async function validateToken(token) {
+            try {
+                const res = await fetch(`${API_BASE}/api/me`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    currentUser = data.user || data;
+                    showLobby();
+                    connectSocket(token);
+                } else {
+                    localStorage.removeItem('nova_token');
+                    showAuthScreen();
+                }
+            } catch (err) {
+                console.error('Token validation error:', err);
+                localStorage.removeItem('nova_token');
+                showAuthScreen();
+            }
+        }
+
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+
+            if (tab === 'login') {
+                document.querySelectorAll('.auth-tab')[0].classList.add('active');
+                document.getElementById('loginForm').classList.add('active');
+            } else if (tab === 'register') {
+                document.querySelectorAll('.auth-tab')[1].classList.add('active');
+                document.getElementById('registerForm').classList.add('active');
+            }
+        }
+
+        function switchAuthForm(form) {
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+            if (form === 'login') {
+                document.getElementById('loginForm').classList.add('active');
+            } else if (form === 'forgotPassword') {
+                document.getElementById('forgotPasswordForm').classList.add('active');
+            } else if (form === 'resetPassword') {
+                document.getElementById('resetPasswordForm').classList.add('active');
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const res = await fetch(`${API_BASE}/api/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    localStorage.setItem('nova_token', data.token);
+                    currentUser = data.user;
+                    showLobby();
+                    connectSocket(data.token);
+                    showToast('Logged in successfully!', 'success');
+                } else {
+                    const err = await res.json();
+                    showToast(err.message || 'Login failed', 'error');
+                }
+            } catch (err) {
+                showToast('Connection error: ' + err.message, 'error');
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const username = document.getElementById('regUsername').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+
+            try {
+                const res = await fetch(`${API_BASE}/api/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    localStorage.setItem('nova_token', data.token);
+                    currentUser = data.user;
+                    showLobby();
+                    connectSocket(data.token);
+                    showToast('Account created and logged in!', 'success');
+                } else {
+                    const err = await res.json();
+                    showToast(err.message || 'Registration failed', 'error');
+                }
+            } catch (err) {
+                showToast('Connection error: ' + err.message, 'error');
+            }
+        }
+
+        async function handleForgotPassword(e) {
+            e.preventDefault();
+            const email = document.getElementById('forgotEmail').value;
+
+            try {
+                const res = await fetch(`${API_BASE}/api/forgot-password`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+
+                if (res.ok) {
+                    showToast('Reset code sent to your email', 'success');
+                    document.getElementById('resetEmail').value = email;
+                    switchAuthForm('resetPassword');
+                } else {
+                    const err = await res.json();
+                    showToast(err.message || 'Request failed', 'error');
+                }
+            } catch (err) {
+                showToast('Connection error: ' + err.message, 'error');
+            }
+        }
+
+        async function handleResetPassword(e) {
+            e.preventDefault();
+            const email = document.getElementById('resetEmail').value;
+            const code = document.getElementById('resetCode').value;
+            const newPassword = document.getElementById('resetPassword').value;
+
+            try {
+                const res = await fetch(`${API_BASE}/api/reset-password`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, code, newPassword })
+                });
+
+                if (res.ok) {
+                    showToast('Password reset successfully!', 'success');
+                    switchAuthTab('login');
+                    switchAuthForm('login');
+                } else {
+                    const err = await res.json();
+                    showToast(err.message || 'Reset failed', 'error');
+                }
+            } catch (err) {
+                showToast('Connection error: ' + err.message, 'error');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('nova_token');
+            if (socket) socket.disconnect();
+            currentUser = null;
+            showAuthScreen();
+        }
+
+        // ============================================
+        // UI NAVIGATION
+        // ============================================
+        function showAuthScreen() {
+            document.getElementById('authScreen').style.display = 'flex';
+            document.getElementById('header').style.display = 'none';
+            document.getElementById('lobbyScreen').classList.remove('active');
+            document.getElementById('gameScreen').classList.remove('active');
+            document.getElementById('profileScreen').classList.remove('active');
+        }
+
+        function showLobby() {
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('header').style.display = 'flex';
+            document.getElementById('lobbyScreen').classList.add('active');
+            document.getElementById('gameScreen').classList.remove('active');
+            document.getElementById('profileScreen').classList.remove('active');
+            updateUserInfo();
+            loadLeaderboard();
+            loadActiveGames();
+        }
+
+        function showGameScreen() {
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('header').style.display = 'flex';
+            document.getElementById('lobbyScreen').classList.remove('active');
+            document.getElementById('gameScreen').classList.add('active');
+            document.getElementById('profileScreen').classList.remove('active');
+        }
+
+        function goBackToLobby() {
+            showLobby();
+            if (socket) {
+                socket.emit('unwatch game', { gameId: currentGame?.id });
+            }
+            currentGame = null;
+        }
+
+        function updateUserInfo() {
+            if (currentUser) {
+                document.getElementById('userUsername').textContent = currentUser.username;
+                document.getElementById('userElo').textContent = currentUser.elo || 1500;
+            }
+        }
+
+        // ============================================
+        // LEADERBOARD & ACTIVE GAMES
+        // ============================================
+        async function loadLeaderboard() {
+            try {
+                const res = await fetch(`${API_BASE}/api/leaderboard`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const leaders = (Array.isArray(data) ? data : data.leaderboard || []).slice(0, 10);
+                    const html = leaders.map((p, i) => `
+                        <div class="leaderboard-item">
+                            <span class="rank">#${i + 1}</span>
+                            <span class="username">${escapeHtml(p.username)}</span>
+                            <span class="elo">${p.elo}</span>
+                        </div>
+                    `).join('');
+                    document.getElementById('leaderboard').innerHTML = html || '<p style="text-align: center;">No players yet</p>';
+                }
+            } catch (err) {
+                console.error('Leaderboard error:', err);
+            }
+        }
+
+        async function loadActiveGames() {
+            try {
+                const token = localStorage.getItem('nova_token');
+                const res = await fetch(`${API_BASE}/api/games/active`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    const games = Array.isArray(data) ? data : data.games || [];
+                    if (games.length === 0) {
+                        document.getElementById('activeGames').innerHTML = '<p style="text-align: center; color: var(--gold);">No active games</p>';
+                    } else {
+                        const html = games.map(g => `
+                            <div class="active-game">
+                                <div class="players">
+                                    <span>${escapeHtml(g.whitePlayer?.username || 'White')}</span>
+                                    <span>vs</span>
+                                    <span>${escapeHtml(g.blackPlayer?.username || 'Black')}</span>
+                                </div>
+                                <button class="watch-btn" onclick="watchGame('${g.id}')">Watch Game</button>
+                            </div>
+                        `).join('');
+                        document.getElementById('activeGames').innerHTML = html;
+                    }
+                }
+            } catch (err) {
+                console.error('Active games error:', err);
+            }
+        }
+
+        // ============================================
+        // SOCKET.IO
+        // ============================================
+        function connectSocket(token) {
+            socket = io(API_BASE, {
+                auth: { token },
+                transports: ['websocket', 'polling']
+            });
+
+            socket.on('connect', () => {
+                console.log('Connected to socket');
+            });
+
+            socket.on('move', (data) => {
+                if (currentGame && data.gameId === currentGame.id) {
+                    try {
+                        chess.move({ from: data.from, to: data.to, promotion: data.promotion });
+                        board.position(chess.fen());
+                        updateMoveList();
+                        updateCapturedPieces();
+                        playMoveSound();
+                        if (data.check) playCheckSound();
+                    } catch (err) {
+                        console.error('Move error:', err);
+                    }
+                }
+            });
+
+            socket.on('gameOver', (data) => {
+                if (currentGame && data.gameId === currentGame.id) {
+                    showToast(`Game Over: ${data.reason}`, 'success');
+                    currentGame.status = 'completed';
+                }
+            });
+
+            socket.on('chat', (data) => {
+                if (currentGame && data.gameId === currentGame.id) {
+                    addGameChatMessage(data.user, data.message, data.spectator);
+                }
+            });
+
+            socket.on('lobby message', (data) => {
+                addLobbyChatMessage(data.user, data.message);
+            });
+
+            socket.on('gameStarted', (data) => {
+                if (currentGame && data.gameId === currentGame.id) {
+                    currentGame.status = 'active';
+                    showToast('Game started!', 'success');
+                    updateGameStatus();
+                }
+            });
+
+            socket.on('playerReconnected', () => {
+                showToast('Opponent reconnected', 'warning');
+            });
+
+            socket.on('disconnect', () => {
+                console.log('Disconnected from socket');
+            });
+        }
+
+        // ============================================
+        // GAME CREATION
+        // ============================================
+        function openGameCreation() {
+            document.getElementById('gameCreationModal').classList.add('active');
+        }
+
+        function closeGameCreation() {
+            document.getElementById('gameCreationModal').classList.remove('active');
+        }
+
+        function toggleOpponentType() {
+            const isPlayer = document.getElementById('opponentPlayer').checked;
+            document.getElementById('playerSelection').classList.toggle('active', isPlayer);
+        }
+
+        async function createGame() {
+            const timeControl = document.getElementById('timeControl').value;
+            const variant = document.getElementById('variant').value;
+            const opponent = document.querySelector('input[name="opponent"]:checked').value;
+
+            let opponentValue = 'ai';
+            if (opponent === 'player') {
+                opponentValue = document.getElementById('opponentId').value.trim();
+                if (!opponentValue) {
+                    showToast('Please enter player ID or username', 'error');
+                    return;
+                }
+            }
+
+            try {
+                const token = localStorage.getItem('nova_token');
+                const res = await fetch(`${API_BASE}/api/games`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        opponent: opponentValue,
+                        timeControl,
+                        variant
+                    })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    currentGame = data.game || data;
+                    closeGameCreation();
+                    loadGame(currentGame.id);
+                    showToast('Game created!', 'success');
+                } else {
+                    const err = await res.json();
+                    showToast(err.message || 'Failed to create game', 'error');
+                }
+            } catch (err) {
+                showToast('Connection error: ' + err.message, 'error');
+            }
+        }
+
+        async function watchGame(gameId) {
+            try {
+                const token = localStorage.getItem('nova_token');
+                const res = await fetch(`${API_BASE}/api/games/${gameId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    currentGame = data.game || data;
+                    socket.emit('watch game', { gameId });
+                    loadGame(gameId);
+                } else {
+                    showToast('Failed to load game', 'error');
+                }
+            } catch (err) {
+                showToast('Connection error: ' + err.message, 'error');
+            }
+        }
+
+        async function loadGame(gameId) {
+            try {
+                const token = localStorage.getItem('nova_token');
+                const res = await fetch(`${API_BASE}/api/games/${gameId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    currentGame = data.game || data;
+                    const moves = data.moves || [];
+                    const chat = data.chat || [];
+
+                    // Initialize chess board
+                    chess = new Chess();
+                    if (!board) {
+                        board = ChessBoard('board', {
+                            position: 'start',
+                            onDrop: handleDrop,
+                            draggable: true,
+                            dropOffBoard: 'snapback'
+                        });
+                    } else {
+                        board.position('start');
+                    }
+
+                    // Replay moves
+                    moves.forEach(m => {
+                        chess.move(m);
+                    });
+                    board.position(chess.fen());
+
+                    // Update UI
+                    showGameScreen();
+                    updateGameStatus();
+                    updateMoveList();
+                    updateCapturedPieces();
+                    chat.forEach(c => addGameChatMessage(c.user, c.message, c.spectator));
+                } else {
+                    showToast('Failed to load game', 'error');
+                }
+            } catch (err) {
+                showToast('Connection error: ' + err.message, 'error');
+            }
+        }
+
+        function updateGameStatus() {
+            const title = `${currentGame.whitePlayer?.username || 'White'} vs ${currentGame.blackPlayer?.username || 'Black'}`;
+            document.getElementById('gameTitle').textContent = title;
+            document.getElementById('gameStatus').textContent = currentGame.status === 'active' ? 'In Progress' : 'Waiting...';
+        }
+
+        // ============================================
+        // CHESS BOARD
+        // ============================================
+        function handleDrop(source, target, piece) {
+            if (premoveEnabled && !premoveFrom) {
+                premoveFrom = source;
+                premoveTo = target;
+                showToast('Premove set', 'warning');
+                return 'snapback';
+            }
+
+            const move = chess.move({
+                from: source,
+                to: target,
+                promotion: 'q'
+            });
+
+            if (move === null) return 'snapback';
+
+            makeMove(source, target, 'q');
+            return 'snapback';
+        }
+
+        async function makeMove(from, to, promotion) {
+            try {
+                const token = localStorage.getItem('nova_token');
+                const res = await fetch(`${API_BASE}/api/games/${currentGame.id}/move`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ from, to, promotion })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    board.position(chess.fen());
+                    updateMoveList();
+                    updateCapturedPieces();
+                    playMoveSound();
+                } else {
+                    const err = await res.json();
+                    showToast(err.message || 'Invalid move', 'error');
+                    board.position(chess.fen());
+                }
+            } catch (err) {
+                showToast('Connection error: ' + err.message, 'error');
+            }
+        }
+
+        function updateMoveList() {
+            const moves = chess.moves({ verbose: true });
+            const html = chess.history().map((move, i) => {
+                const moveNum = Math.floor(i / 2) + 1;
+                const isWhite = i % 2 === 0;
+                if (isWhite) {
+                    return `<span class="move" onclick="selectMove(${i})">${moveNum}. ${move}</span>`;
+                } else {
+                    return `${move}`;
+                }
+            }).join(' ');
+            document.getElementById('moveList').innerHTML = html || 'No moves yet';
+        }
+
+        function updateCapturedPieces() {
+            const initial = new Chess();
+            const captured = { white: [], black: [] };
+
+            for (let square of initial.SQUARES) {
+                const initialPiece = initial.get(square);
+                const currentPiece = chess.get(square);
+
+                if (initialPiece && !currentPiece) {
+                    if (initialPiece.color === 'w') {
+                        captured.black.push(initialPiece.type.toUpperCase());
+                    } else {
+                        captured.white.push(initialPiece.type.toUpperCase());
+                    }
+                }
+            }
+
+            const pieceSymbols = { 'P': '♟', 'N': '♞', 'B': '♝', 'R': '♜', 'Q': '♛', 'K': '♚' };
+            document.getElementById('capturedWhite').innerHTML = captured.white.map(p => `<span class="piece">${pieceSymbols[p]}</span>`).join('');
+            document.getElementById('capturedBlack').innerHTML = captured.black.map(p => `<span class="piece">${pieceSymbols[p]}</span>`).join('');
+        }
+
+        function selectMove(index) {
+            // Replay move for annotation
+        }
+
+        // ============================================
+        // PREMOVE
+        // ============================================
+        function togglePremove() {
+            premoveEnabled = !premoveEnabled;
+            document.getElementById('premoveStatus').textContent = premoveEnabled ? 'ON' : 'OFF';
+            document.getElementById('premoveCheckbox').checked = premoveEnabled;
+        }
+
+        // ============================================
+        // GAME ACTIONS
+        // ============================================
+        async function resignGame() {
+            if (!confirm('Are you sure you want to resign?')) return;
+
+            try {
+                const token = localStorage.getItem('nova_token');
+                await fetch(`${API_BASE}/api/games/${currentGame.id}/resign`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                showToast('Game resigned', 'success');
+                setTimeout(() => goBackToLobby(), 1000);
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            }
+        }
+
+        function offerRematch() {
+            showToast('Rematch offer sent', 'success');
+        }
+
+        // ============================================
+        // CHAT
+        // ============================================
+        async function sendLobbyChat() {
+            const input = document.getElementById('lobbyChatInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            try {
+                const token = localStorage.getItem('nova_token');
+                await fetch(`${API_BASE}/api/lobby/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ message })
+                });
+                input.value = '';
+                addLobbyChatMessage(currentUser.username, message);
+            } catch (err) {
+                console.error('Chat error:', err);
+            }
+        }
+
+        async function sendGameChat() {
+            const input = document.getElementById('gameChatInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            try {
+                const token = localStorage.getItem('nova_token');
+                await fetch(`${API_BASE}/api/games/${currentGame.id}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ message })
+                });
+                input.value = '';
+                addGameChatMessage(currentUser.username, message);
+            } catch (err) {
+                console.error('Chat error:', err);
+            }
+        }
+
+        function addLobbyChatMessage(user, message) {
+            const container = document.getElementById('lobbyChatMessages');
+            const div = document.createElement('div');
+            div.className = 'chat-message';
+            div.innerHTML = `<span class="chat-username">${escapeHtml(user)}:</span> ${escapeHtml(message)}`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function addGameChatMessage(user, message, spectator = false) {
+            const container = document.getElementById('gameChatlogs');
+            const div = document.createElement('div');
+            div.className = 'chat-msg';
+            const label = spectator ? '[Spectator] ' : '';
+            div.innerHTML = `<span class="chat-username">${label}${escapeHtml(user)}:</span> ${escapeHtml(message)}`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // ============================================
+        // SOUND & NOTIFICATIONS
+        // ============================================
+        function playMoveSound() {
+            // Placeholder - implement audio context if needed
+            console.log('Move sound');
+        }
+
+        function playCheckSound() {
+            // Placeholder
+            console.log('Check sound');
+        }
+
+        function showToast(message, type = 'warning') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        // ============================================
+        // UTILITIES
+        // ============================================
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+    </script>
+</body>
+</html>
